@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ZiRacer — race on zi.tools</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+  <style>
+    :root{
+      --bg:#0b0b0f; --panel:#17171f; --ink:#eaeaf1; --muted:#a6a7b0; --acc:#86e1ff; --good:#9bf6a7; --bad:#ffb4b4;
+    }
+    html,body{height:100%;}
+    body{margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink);} 
+    .wrap{max-width:1400px; margin:0 auto; padding:16px;}
+    header{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
+    header h1{font-size:20px; margin:0; letter-spacing:.2px;}
+    .card{background:var(--panel); border:1px solid #242437; border-radius:14px; padding:14px; box-shadow:0 6px 24px rgba(0,0,0,.3);}    
+    .grid{display:grid; gap:12px; grid-template-columns:1fr;}
+    @media(min-width:1100px){ .grid{grid-template-columns:360px 1fr 1fr;} }
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:#12121a; color:var(--muted); font-size:12px; border:1px solid #22223a}
+    .bigchar{font-size:48px; line-height:1;}
+    .label{font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted);}
+    .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    button{appearance:none; border:1px solid #2a2a40; background:#13131b; color:#f4f4fb; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600}
+    button:hover{background:#171724}
+    button.primary{background:linear-gradient(180deg,#1b2b35,#13202a); border-color:#1b3a50; box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+    button.good{background:linear-gradient(180deg,#17321f,#112319); border-color:#245533}
+    button.bad{background:linear-gradient(180deg,#3a1820,#2a1116); border-color:#5a2230}
+    input[type="text"]{background:#0f0f16; border:1px solid #24243a; border-radius:10px; padding:10px 12px; color:#fff; width:100%;}
+    .tiny{font-size:12px; color:var(--muted)}
+    .iframe-wrap{height:70vh; border-radius:14px; overflow:hidden; border:1px solid #242437}
+    iframe{width:100%; height:100%; border:0; background:#0a0a0e}
+    .notice{font-size:13px; color:var(--muted)}
+    .stat{display:flex; align-items:center; gap:6px; font-size:13px; color:#d7d7e0}
+    .dot{width:7px; height:7px; border-radius:50%; background:#4a4a66}
+    .glow{color:var(--acc)}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; padding:2px 6px; border:1px solid #2a2a40; border-radius:6px; background:#0d0d15}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="pill">ZiRacer · mini jQuery app</span>
+      <h1>Race from one <strong>zi.tools</strong> page to another</h1>
+    </header>
+
+    <div class="grid">
+      <section class="card" id="controlCard">
+        <div class="row" style="justify-content:space-between">
+          <div class="stat"><span class="dot"></span><span>Timer</span> <strong id="timer" class="glow">00:00</strong></div>
+          <div class="stat"><span class="dot"></span>Moves: <strong id="moves">0</strong></div>
+        </div>
+        <hr style="border:0;border-top:1px solid #22223a; margin:12px 0">
+
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="label">Start</div>
+            <div class="bigchar" id="startChar">—</div>
+            <div class="tiny"><a target="_blank" id="startLink" href="#">open on zi.tools ↗</a></div>
+          </div>
+          <div>
+            <div class="label">Goal</div>
+            <div class="bigchar" id="goalChar">—</div>
+            <div class="tiny"><a target="_blank" id="goalLink" href="#">open on zi.tools ↗</a></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button id="newRound" class="primary">🎲 New round</button>
+          <button id="startBtn">▶️ Start</button>
+          <button id="resetBtn" class="bad">⟲ Reset</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="label">Verify you reached the goal</div>
+          <div class="row">
+            <input id="verifyInput" type="text" placeholder="Paste/Type the character you’re currently on" />
+            <button id="verifyBtn" class="good">✅ Verify</button>
+          </div>
+          <p class="notice">Rules:
+            <ul>
+                <li>Click the "Start" button to begin the race.</li>
+                <li>Navigate to the goal character as quickly as possible.</li>
+                <li>Each navigation inside the play frame counts as one move.</li>
+                <li>Using the search bar in the play frame is not allowed, although we can't stop you.</li>
+                <li>Use the "Verify" button to check if you've reached the goal.</li>
+                <li>This game checks for exact matches. For example, 潤 and 𭂣 will not match, even though they are variants.</li>
+            </ul>
+          </p>
+        </div>
+
+        <div style="margin-top:10px" class="tiny">
+          <span>Click <button id="manualFill" class="tiny kbd" type="button">manual</button> to paste two characters yourself.</span>
+          <p>Because <code>zi.tools</code> runs on a different domain, browsers don’t let this page read what’s inside the frame. So just paste the character you’ve reached; if it matches the goal, you win.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px">
+          <div class="label">Play field — START character</div>
+          <div class="tiny">Inside this frame, click around on <code>zi.tools</code> to try to reach the goal.</div>
+        </div>
+        <div class="iframe-wrap">
+          <iframe id="playFrame" title="zi.tools play area" src="about:blank" referrerpolicy="no-referrer" loading="lazy"></iframe>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px">
+          <div class="label">Reference — GOAL character</div>
+          <div class="tiny">Always visible target page for your destination character.</div>
+        </div>
+        <div class="iframe-wrap">
+          <iframe id="goalFrame" title="zi.tools goal area" src="about:blank" referrerpolicy="no-referrer" loading="lazy"></iframe>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    $(function(){
+      const $timer = $('#timer');
+      const $moves = $('#moves');
+      const $startChar = $('#startChar');
+      const $goalChar = $('#goalChar');
+      const $startLink = $('#startLink');
+      const $goalLink = $('#goalLink');
+      const $frame = $('#playFrame');
+      const $goalFrame = $('#goalFrame');
+
+      let t0 = null;        // start timestamp
+      let intv = null;      // timer interval id
+      let moves = 0;        // number of navigations inside play iframe
+      let startC = '';
+      let goalC = '';
+      let playLoadCount = 0; // counts iframe loads to ignore the very first one
+
+      // --- Timer helpers
+      function fmt(ms){
+        const s = Math.floor(ms/1000);
+        const m = Math.floor(s/60);
+        const r = s % 60;
+        return String(m).padStart(2,'0') + ":" + String(r).padStart(2,'0');
+      }
+      function startTimer(){
+        if(intv) return;
+        t0 = Date.now();
+        intv = setInterval(function(){
+          $timer.text(fmt(Date.now() - t0));
+        }, 200);
+      }
+      function stopTimer(){
+        if(intv){
+          clearInterval(intv);
+          intv = null;
+        }
+      }
+      function resetTimer(){
+        stopTimer();
+        t0 = null;
+        $timer.text('00:00');
+      }
+
+      // --- zi.tools URL builder
+      function ziUrlForChar(ch){
+        return 'https://zi.tools/zi/' + encodeURIComponent(ch);
+      }
+
+      // --- Single-character check
+      function isSingleChar(str){
+        if(!str) return false;
+        var arr = Array.from(String(str).trim());
+        return arr.length === 1;
+      }
+
+      // --- Fetch one random entry (0th from array)
+      function fetchOne(){
+        return new Promise(function(resolve, reject){
+          $.ajax({
+            url: 'https://zi.tools/api/random/?rare',
+            method: 'GET',
+            dataType: 'json',
+            timeout: 8000,
+            success: function(data){
+              try{
+                if(Array.isArray(data) && data.length > 0){
+                  resolve(String(data[0]));
+                } else {
+                  reject(new Error('Unexpected response shape'));
+                }
+              } catch(e){
+                reject(e);
+              }
+            },
+            error: function(xhr, status, err){
+              reject(err || new Error(status));
+            }
+          });
+        });
+      }
+
+      // --- Fetch a random *single* character (retry if IDS etc.)
+      async function fetchRandomChar(maxTries){
+        if(typeof maxTries === 'undefined') maxTries = 10;
+        var last = '';
+        for(var i=0; i<maxTries; i++){
+          last = await fetchOne();
+          if(isSingleChar(last)) return last;
+        }
+        throw new Error('Could not obtain a single character after ' + maxTries + ' tries; last=' + last);
+      }
+
+      // --- Round setup
+      function setRound(sc, gc){
+        startC = sc;
+        goalC = gc;
+        $startChar.text(sc);
+        $goalChar.text(gc);
+        $startLink.attr('href', ziUrlForChar(sc));
+        $goalLink.attr('href', ziUrlForChar(gc));
+        $frame.attr('src', ziUrlForChar(sc));
+        $goalFrame.attr('src', ziUrlForChar(gc));
+        moves = 0;
+        $moves.text(moves);
+        resetTimer();
+        playLoadCount = 0; // important: first load of playFrame should not count as a move
+      }
+
+      // --- New round using API (with distinct start/goal)
+      async function newRound(){
+        try{
+          var a = await fetchRandomChar();
+          var b = await fetchRandomChar();
+          if(b === a){
+            b = await fetchRandomChar();
+          }
+          setRound(a, b);
+        } catch(e){
+          console.warn('API failed, switching to manual mode', e);
+          alert('Could not fetch from zi.tools random API (possibly CORS). Click the "manual" chip below to paste two characters.');
+        }
+      }
+
+      // --- Events
+      $('#newRound').on('click', newRound);
+      $('#startBtn').on('click', startTimer);
+      $('#resetBtn').on('click', function(){ setRound(startC || '漢', goalC || '字'); });
+
+      // Count moves by observing load events on the play iframe.
+      $frame.on('load', function(){
+        if(playLoadCount > 0){
+          moves += 1;
+          $moves.text(moves);
+        }
+        playLoadCount += 1;
+      });
+
+      $('#verifyBtn').on('click', function(){
+        var got = $('#verifyInput').val().trim();
+        if(!got){
+          alert('Paste the character you are currently on inside the frame.');
+          return;
+        }
+        if(got === goalC){
+          stopTimer();
+          var time = $timer.text();
+          alert('🎉 Nice! You reached ' + goalC + ' in ' + moves + ' moves and ' + time + '.');
+        } else {
+          alert('Nope — that\'s ' + got + ' but your goal is ' + goalC + ' 😅');
+        }
+      });
+
+      $('#manualFill').on('click', function(){
+        var s = prompt('Enter a START character (e.g., 水):');
+        if(!s) return;
+        var g = prompt('Enter a GOAL character (e.g., 龍):');
+        if(!g) return;
+        if(g === s){
+          alert('Start and Goal must differ. Try again.');
+          return;
+        }
+        setRound(s, g);
+      });
+
+      // Kick off first round
+      newRound();
+    });
+  </script>
+</body>
+</html>
